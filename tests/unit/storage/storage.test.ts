@@ -8,6 +8,13 @@
 import { describe, test, expect, beforeEach, afterEach } from '@jest/globals';
 import type { StorageBackend } from '../../../src/storage/backend.js';
 
+// Smoke test to satisfy Jest (actual tests run via testStorageBackend)
+describe('Storage Test Infrastructure', () => {
+  test('shared test suite is properly structured', () => {
+    expect(typeof testStorageBackend).toBe('function');
+  });
+});
+
 /**
  * Shared test suite for all storage backends.
  * Each backend implementation runs this identical suite.
