@@ -28,7 +28,7 @@ operations for making commits, branching, and merging.
 
 ## Current Phase: Production Implementation (TDD)
 
-**Status**: Infrastructure complete, beginning Core Data Model implementation
+**Status**: Core Data Model COMPLETE (commit 8ac795a), beginning Storage subsystem
 
 **Completed Milestones**:
 - ✅ POC phase (131 tests, all passing)
@@ -37,8 +37,12 @@ operations for making commits, branching, and merging.
 - ✅ API validated through realistic usage patterns
 - ✅ API refined based on sample app learnings
 - ✅ TDD infrastructure created (commit 4aff7d9)
-- 🔄 Core Data Model implementation (TDD in progress)
-- ⏳ Storage backends implementation
+- ✅ **Core Data Model COMPLETE (166 tests, 100% coverage, commit 8ac795a)**
+  - SHA256Hash branded type + hashing utilities (42 tests, commit 78fe16f)
+  - Blob - content-addressed file storage (47 tests, commit 9728ed5)
+  - Tree - hierarchical directory structure (43 tests, commit 122b103)
+  - Commit - version snapshots with metadata (47 tests, commit 8ac795a)
+- 🔄 Storage backends implementation (next: InMemory, IndexedDB, Filesystem)
 - ⏳ Merge engine implementation
 - ⏳ Repository API implementation
 
