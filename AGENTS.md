@@ -28,7 +28,7 @@ operations for making commits, branching, and merging.
 
 ## Current Phase: Production Implementation (TDD)
 
-**Status**: Core Data Model COMPLETE (commit 8ac795a), beginning Storage subsystem
+**Status**: Core & Storage COMPLETE (commits 8ac795a, 5f81be2, 71a34e8, 23b41c6), beginning Merge Engine
 
 **Completed Milestones**:
 - ✅ POC phase (131 tests, all passing)
@@ -42,8 +42,12 @@ operations for making commits, branching, and merging.
   - Blob - content-addressed file storage (47 tests, commit 9728ed5)
   - Tree - hierarchical directory structure (43 tests, commit 122b103)
   - Commit - version snapshots with metadata (47 tests, commit 8ac795a)
-- 🔄 Storage backends implementation (next: InMemory, IndexedDB, Filesystem)
-- ⏳ Merge engine implementation
+- ✅ **Storage Subsystem COMPLETE (124 tests, 92% coverage, commits 5f81be2, 71a34e8, 23b41c6)**
+  - InMemoryStorage - Map-based volatile (41 tests, commit 5f81be2)
+  - FilesystemStorage - Node.js file-based (41 tests, commit 71a34e8)
+  - IndexedDBStorage - Browser persistent (41 tests, commit 23b41c6)
+  - Shared test suite validates all backends (40 operations)
+- 🔄 Merge engine implementation (next)
 - ⏳ Repository API implementation
 
 ## Architecture (Validated via POCs)
