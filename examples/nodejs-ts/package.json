@@ -1,0 +1,29 @@
+{
+  "name": "jigitty-typescript-example",
+  "version": "1.0.0",
+  "description": "Advanced TypeScript example of Jigitty with custom merge strategies",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "npm run build && node dist/index.js",
+    "dev": "tsc --watch",
+    "type-check": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "jigitty",
+    "version-control",
+    "shader",
+    "typescript",
+    "merge-strategy"
+  ],
+  "author": "Jigitty Team",
+  "license": "MIT",
+  "dependencies": {
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.3.0"
+  }
+}

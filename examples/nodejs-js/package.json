@@ -1,0 +1,21 @@
+{
+  "name": "jigitty-nodejs-example",
+  "version": "1.0.0",
+  "description": "Node.js example of Jigitty for AI shader generation workflow",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "demo": "node index.js"
+  },
+  "keywords": [
+    "jigitty",
+    "version-control",
+    "shader",
+    "ai-generation"
+  ],
+  "author": "Jigitty Team",
+  "license": "MIT",
+  "dependencies": {
+  }
+}

@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jigitty Visual Effects Manager</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 30px;
+            border-bottom: 2px solid #333;
+            padding-bottom: 20px;
+        }
+
+        h1 {
+            color: #4ec9b0;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: flex;
+            gap: 20px;
+            color: #808080;
+            font-size: 14px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            gap: 20px;
+            min-height: 600px;
+        }
+
+        .panel {
+            background: #252526;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 15px;
+        }
+
+        .panel h2 {
+            color: #4ec9b0;
+            font-size: 16px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 8px;
+        }
+
+        .file-list, .commit-list, .branch-list {
+            list-style: none;
+        }
+
+        .file-item, .commit-item, .branch-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #1e1e1e;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .file-item:hover, .commit-item:hover, .branch-item:hover {
+            background: #2d2d30;
+        }
+
+        .file-item.active, .branch-item.active {
+            background: #094771;
+        }
+
+        .editor {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 400px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            resize: vertical;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 8px;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border: 1px solid #333;
+            border-radius: 3px;
+        }
+
+        button {
+            padding: 8px 16px;
+            background: #0e639c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #1177bb;
+        }
+
+        button:disabled {
+            background: #333;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .commit-item {
+            font-size: 13px;
+        }
+
+        .commit-hash {
+            color: #ce9178;
+            font-family: monospace;
+            font-size: 11px;
+        }
+
+        .commit-message {
+            color: #d4d4d4;
+            margin: 4px 0;
+        }
+
+        .commit-author {
+            color: #808080;
+            font-size: 11px;
+        }
+
+        .log-panel {
+            background: #252526;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 15px;
+            margin-top: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 12px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            color: #808080;
+        }
+
+        .log-entry.error {
+            color: #f48771;
+        }
+
+        .log-entry.success {
+            color: #4ec9b0;
+        }
+
+        .form-group {
+            margin-bottom: 10px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #808080;
+            font-size: 13px;
+        }
+
+        code {
+            background: #1e1e1e;
+            padding: 2px 6px;
+            border-radius: 3px;
+            color: #ce9178;
+        }
+
+        .branch-item .branch-name {
+            font-weight: bold;
+        }
+
+        .branch-item.current-branch {
+            border-left: 3px solid #4ec9b0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 Visual Effects Manager</h1>
+            <div class="status">
+                <span>Repository: <code id="repo-name">Not initialized</code></span>
+                <span>Branch: <code id="current-branch">-</code></span>
+                <span>Status: <code id="repo-status">Clean</code></span>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- Left Panel: Files and Branches -->
+            <div class="panel">
+                <h2>📁 Files</h2>
+                <ul class="file-list" id="file-list">
+                    <li style="color: #808080; padding: 8px;">No files yet</li>
+                </ul>
+                
+                <div style="margin-top: 20px;">
+                    <h2>🌿 Branches</h2>
+                    <ul class="branch-list" id="branch-list">
+                        <li style="color: #808080; padding: 8px;">No repository</li>
+                    </ul>
+                    <div class="button-group" style="margin-top: 10px;">
+                        <input type="text" id="new-branch-name" placeholder="branch-name" style="flex: 1;">
+                        <button onclick="app.createBranch()">Create</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center Panel: Editor -->
+            <div class="panel">
+                <h2>✏️ Editor</h2>
+                <div class="editor">
+                    <div class="form-group">
+                        <label for="file-path">File Path</label>
+                        <input type="text" id="file-path" placeholder="shaders/effect.glsl" />
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="file-content">Content</label>
+                        <textarea id="file-content" placeholder="// Write your shader code here..."></textarea>
+                    </div>
+
+                    <div class="button-group">
+                        <button onclick="app.saveFile()">💾 Save File</button>
+                        <button onclick="app.loadFile()">📂 Load File</button>
+                        <button onclick="app.newFile()">📄 New File</button>
+                    </div>
+
+                    <div class="form-group" style="margin-top: 20px;">
+                        <label for="commit-message">Commit Message</label>
+                        <input type="text" id="commit-message" placeholder="Describe your changes..." />
+                    </div>
+
+                    <div class="button-group">
+                        <button onclick="app.commitChanges()">✅ Commit</button>
+                        <button onclick="app.mergeCurrentBranch()">🔀 Merge Into Main</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: History -->
+            <div class="panel">
+                <h2>📜 Commit History</h2>
+                <ul class="commit-list" id="commit-list">
+                    <li style="color: #808080; padding: 8px;">No commits yet</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Bottom: Log -->
+        <div class="log-panel" id="log-panel">
+            <div class="log-entry">Jigitty Visual Effects Manager initialized</div>
+            <div class="log-entry">Click "Initialize Repository" to get started</div>
+        </div>
+
+        <div style="margin-top: 20px; text-align: center;">
+            <div class="button-group" style="justify-content: center;">
+                <button onclick="app.initRepo()">🚀 Initialize Repository</button>
+                <button onclick="app.refreshAll()">🔄 Refresh</button>
+                <button onclick="app.clearLog()">🗑️ Clear Log</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

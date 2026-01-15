@@ -13,6 +13,8 @@ output.
 As you discover fundamental codebase concepts, you should update this document
 reflect your newfound understanding.
 
+This document is for **live information only**. It should be self-contained and fully up-to-date with no references to prior versions of the document, historical structures that no longer exist, or out-of-date implementation details. Such outdated information must be REMOVED from this document whenever it is discovered or the document is edited.
+
 # Codebase Overview
 
 > NEW INFORMATION INSERTION POINT: ADD NEW AGENT DIRECTIVES AFTER THIS LINE
@@ -24,11 +26,24 @@ The `smxlong/jiggity` project is a self-contained, Git-like resource management
 library written in Typescript. It exports an interface that mimics Git's
 operations for making commits, branching, and merging.
 
+## Current Phase: API Refinement & Production Implementation Prep
+
+**Status**: Architecture validated, sample apps created, refining API based on user feedback
+
+**Completed Milestones**:
+- ✅ POC phase (131 tests, all passing)
+- ✅ Production architecture documented (6 subsystem docs)
+- ✅ Sample apps created (web SPA, Node.js JS, Node.js TS)
+- ✅ API validated through realistic usage patterns
+- 🔄 API refinement based on sample app learnings
+- ⏳ Production implementation (ready to begin)
+
 ## Architecture (Validated via POCs)
 
 Three exploratory proof-of-concepts successfully validated the core architecture:
 
 **Layer 1: Core Data Model** (POC #1 - VALIDATED ✅)
+
 - `Blob`: Content-addressed storage with SHA-256 hashing
 - `Tree`: Hierarchical directory structure
 - `Commit`: Immutable snapshots with parent tracking
@@ -36,6 +51,7 @@ Three exploratory proof-of-concepts successfully validated the core architecture
 - **Key Finding:** Immutability is non-negotiable; prevents entire bug classes
 
 **Layer 2: Merge Engine** (POC #2 - VALIDATED ✅)
+
 - Three-way merge algorithm with common ancestor finding
 - Multiple strategies: Field-level JSON, line-level text, function-level code
 - Conflict detection: MODIFY_MODIFY, DELETE_MODIFY, ADD_ADD, ADD_DELETE
@@ -43,18 +59,20 @@ Three exploratory proof-of-concepts successfully validated the core architecture
 - **Unique Feature:** AI-assisted conflict resolution (AI resolves its own conflicts)
 
 **Layer 3: High-Level API** (POC #3 - VALIDATED ✅)
+
 - `Repository`: Main entry point (init, commit, branch, checkout, merge)
 - `Refs`: Branch, tag, and HEAD management
 - `WorkingDirectory`: Path-based file operations with automatic staging
 - **Key Finding:** Automatic staging preferred; 60% less boilerplate than Git
 
-**Test Coverage:** 131 tests passing across all POCs  
-**Performance:** <100ms for typical operations, <2s for 100 files  
+**Test Coverage:** 131 tests passing across all POCs
+**Performance:** <100ms for typical operations, <2s for 100 files
 **Confidence Level:** 90% ready for production
 
 ## Primary Use Case: AI-Generated Visual Effects Code
 
 The first client is a visual effects generator that:
+
 1. Generates shader code from AI prompts
 2. Iteratively refines effects based on new prompts
 3. Branches to explore different directions
@@ -69,6 +87,7 @@ with traditional version control.
 ## Implementation Guidelines (from POC learnings)
 
 ### Do These ✅
+
 - Use content-addressed storage with SHA-256
 - Enforce strict immutability (Object.freeze)
 - Implement field-level JSON merging (superior to line-based)
@@ -78,6 +97,7 @@ with traditional version control.
 - Profile performance continuously
 
 ### Don't Do These ❌
+
 - Don't copy POC code (extract learnings only)
 - Don't compromise on immutability
 - Don't add speculative features
@@ -85,6 +105,7 @@ with traditional version control.
 - Don't ignore large file optimization
 
 ### Known Limitations
+
 - Code merging is ~50% auto-resolution (requires semantic understanding)
 - Large files (>1MB) need chunking/streaming optimization
 - Array merging depends on use case semantics (ambiguous)
@@ -97,17 +118,34 @@ with traditional version control.
 ├── AGENTS.md                    # This file - agent guidelines
 ├── PROBLEM_ANALYSIS.md          # Deep problem domain analysis
 ├── query-sync.sh                # User interaction interface
-├── poc/                         # Exploratory POCs (KEEP until user approves deletion)
+├── docs/                        # Production architecture documentation
+│   ├── ARCHITECTURE.md          # Master overview with subsystem decomposition
+│   ├── ARCHITECTURE_CORE.md     # Core data model (Blob, Tree, Commit)
+│   ├── ARCHITECTURE_STORAGE.md  # Storage backends (3 implementations)
+│   ├── ARCHITECTURE_MERGE.md    # Merge engine + extensibility guide
+│   ├── ARCHITECTURE_API.md      # Repository/Refs/WorkingDirectory
+│   └── ARCHITECTURE_BENCHMARKS.md # Performance testing framework
+├── examples/                    # Sample applications (API validation)
+│   ├── web-spa/                 # Browser vanilla JS example
+│   ├── nodejs-js/               # Node.js JavaScript example
+│   └── nodejs-ts/               # Node.js TypeScript advanced example
+├── poc/                         # Exploratory POCs (KEEP until production validated)
 │   ├── POC_SYNTHESIS.md        # Cross-POC synthesis and recommendations
 │   ├── 01-core-model/          # Core data model validation (45 tests ✅)
 │   ├── 02-merge-algo/          # Merge algorithm validation (19 tests ✅)
 │   └── 03-api-design/          # API design validation (67 tests ✅)
 └── src/                         # (To be created for production implementation)
+    ├── core/                    # Core data model subsystem
+    ├── storage/                 # Storage subsystem (3 backends)
+    ├── merge/                   # Merge engine subsystem
+    ├── api/                     # Repository API subsystem
+    └── index.ts                 # Public exports
 ```
 
 ## POC Findings Summary
 
 **Read these before implementing:**
+
 - `poc/POC_SYNTHESIS.md` - Overall findings and recommendations
 - `poc/01-core-model/FINDINGS.md` - Data model insights
 - `poc/02-merge-algo/FINDINGS.md` - Merge algorithm challenges
@@ -115,11 +153,48 @@ with traditional version control.
 
 **All POCs are runnable:** `cd poc/0X-name && npm install && npm test`
 
+## Production Architecture
+
+**Read these for implementation:**
+
+- `docs/ARCHITECTURE.md` - Master overview with dependency graph
+- `docs/ARCHITECTURE_CORE.md` - Core data model implementation details
+- `docs/ARCHITECTURE_STORAGE.md` - Storage backends with maximum code sharing
+- `docs/ARCHITECTURE_MERGE.md` - Merge strategies + "How to Add" guide
+- `docs/ARCHITECTURE_API.md` - Repository API with dependency injection
+- `docs/ARCHITECTURE_BENCHMARKS.md` - Performance measurement framework
+
+**Key Architectural Principles:**
+- Clean separation of concerns with interface abstraction
+- Dependency injection throughout
+- All 3 storage backends implemented simultaneously
+- Merge strategies are extensible (plugin pattern)
+- Monolithic package structure (single npm package)
+- Zero external dependencies for core library
+- Node.js + browser compatible
+
+## Sample Applications (API Validation)
+
+Three complete examples demonstrate real-world usage:
+
+1. **`examples/web-spa/`** - Vanilla JS browser app with IndexedDB
+2. **`examples/nodejs-js/`** - JavaScript CLI-style workflow
+3. **`examples/nodejs-ts/`** - TypeScript with custom merge strategies
+
+**Validation Results:** API design is solid and ready for implementation (95% confidence)
+
+**API Refinements Identified:**
+- Add `Repository.openOrInit()` convenience method
+- Optional glob patterns for `listFiles()`
+- Optional change summaries in `log()`
+- Batch file operations API
+- Richer merge result context
+
 ## Production Roadmap
 
-**Phase 1 (v0.1.0):** Core library with in-memory storage - 2-3 weeks  
-**Phase 2 (v0.2.0):** Persistent storage backends - 3-4 weeks  
-**Phase 3 (v0.3.0):** Advanced features (AI hooks, partial staging) - 4-6 weeks  
+**Phase 1 (v0.1.0):** Core library with in-memory storage - 2-3 weeks
+**Phase 2 (v0.2.0):** Persistent storage backends - 3-4 weeks
+**Phase 3 (v0.3.0):** Advanced features (AI hooks, partial staging) - 4-6 weeks
 **Phase 4 (v1.0.0):** Polish and launch - 2-3 weeks
 
 > NEW INFORMATION ENDPOINT

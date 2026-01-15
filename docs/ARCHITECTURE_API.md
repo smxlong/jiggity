@@ -146,6 +146,26 @@ export class Repository {
     return new Repository(storage, refs, workingDir, mergeEngine, config);
   }
 
+  /**
+   * Open an existing repository, or initialize if it doesn't exist.
+   * Convenience method combining open() and init().
+   * 
+   * @param path - Repository path or ID
+   * @param options - Options (used for init if needed)
+   * @returns Repository instance
+   */
+  static async openOrInit(
+    path: string,
+    options?: InitOptions
+  ): Promise<Repository> {
+    try {
+      return await Repository.open(path, options);
+    } catch (err) {
+      // If opening failed, try init
+      return await Repository.init(path, options);
+    }
+  }
+
   // --- Branch Operations ---
 
   /**
@@ -257,9 +277,13 @@ export class Repository {
   /**
    * Get the commit history starting from a ref.
    * @param ref - Starting point (default: HEAD)
-   * @param limit - Maximum number of commits to return
+   * @param options - Options for controlling output
+   * @returns Array of commits or commit summaries
    */
-  async log(ref?: string, limit = 100): Promise<Commit[]> {
+  async log(ref?: string, options?: LogOptions): Promise<Commit[] | CommitSummary[]> {
+    const limit = options?.limit ?? 100;
+    const includeSummary = options?.includeSummary ?? false;
+
     const startHash = ref
       ? await this.refs.resolve(ref)
       : await this.refs.getHead();
@@ -287,7 +311,114 @@ export class Repository {
       queue.push(...commit.parents);
     }
 
-    return commits;
+    if (!includeSummary) {
+      return commits;
+    }
+
+    // Generate summaries with file change counts
+    const summaries: CommitSummary[] = [];
+    for (const commit of commits) {
+      const changes = await this.getCommitChangeSummary(commit);
+      summaries.push({
+        hash: commit.hash,
+        message: commit.message,
+        author: commit.author,
+        timestamp: commit.author.timestamp,
+        parents: commit.parents,
+        metadata: commit.metadata,
+        changes,
+      });
+    }
+
+    return summaries;
+  }
+
+  /**
+   * Get a summary of file changes in a commit.
+   */
+  private async getCommitChangeSummary(commit: Commit): Promise<ChangesSummary> {
+    // If no parents, all files are added
+    if (commit.parents.length === 0) {
+      const tree = await this.loadTree(commit.tree);
+      const fileCount = await this.countFilesInTree(tree);
+      return {
+        filesAdded: fileCount,
+        filesModified: 0,
+        filesDeleted: 0,
+      };
+    }
+
+    // Compare with first parent
+    const parentCommit = await this.loadCommit(commit.parents[0]);
+    const ourTree = await this.loadTree(commit.tree);
+    const parentTree = await this.loadTree(parentCommit.tree);
+
+    return this.compareTreesSummary(parentTree, ourTree);
+  }
+
+  private async countFilesInTree(tree: Tree): Promise<number> {
+    let count = 0;
+    for (const entry of tree.entries) {
+      if (entry.mode === TreeEntryMode.Directory) {
+        const subTree = await this.loadTree(entry.hash);
+        count += await this.countFilesInTree(subTree);
+      } else {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private async compareTreesSummary(
+    oldTree: Tree,
+    newTree: Tree
+  ): Promise<ChangesSummary> {
+    const summary: ChangesSummary = {
+      filesAdded: 0,
+      filesModified: 0,
+      filesDeleted: 0,
+    };
+
+    const oldEntries = new Map(oldTree.entries.map(e => [e.name, e]));
+    const newEntries = new Map(newTree.entries.map(e => [e.name, e]));
+
+    // Check for added/modified files
+    for (const [name, newEntry] of newEntries) {
+      const oldEntry = oldEntries.get(name);
+      if (!oldEntry) {
+        if (newEntry.mode === TreeEntryMode.Directory) {
+          const subTree = await this.loadTree(newEntry.hash);
+          summary.filesAdded += await this.countFilesInTree(subTree);
+        } else {
+          summary.filesAdded++;
+        }
+      } else if (oldEntry.hash !== newEntry.hash) {
+        if (newEntry.mode === TreeEntryMode.Directory) {
+          const oldSubTree = await this.loadTree(oldEntry.hash);
+          const newSubTree = await this.loadTree(newEntry.hash);
+          const subSummary = await this.compareTreesSummary(oldSubTree, newSubTree);
+          summary.filesAdded += subSummary.filesAdded;
+          summary.filesModified += subSummary.filesModified;
+          summary.filesDeleted += subSummary.filesDeleted;
+        } else {
+          summary.filesModified++;
+        }
+      }
+    }
+
+    // Check for deleted files
+    for (const [name, oldEntry] of oldEntries) {
+      if (!newEntries.has(name)) {
+        if (oldEntry.mode === TreeEntryMode.Directory) {
+          const subTree = await this.loadTree(oldEntry.hash);
+          summary.filesDeleted += await this.countFilesInTree(subTree);
+        } else {
+          summary.filesDeleted++;
+        }
+      }
+    }
+
+    return summary;
   }
 
   // --- Checkout Operations ---
@@ -427,9 +558,67 @@ export class Repository {
 
   /**
    * List files in the working directory.
+   * @param dirPath - Directory to list (default: root)
+   * @param pattern - Optional glob pattern to filter results
+   * @returns Array of file paths matching pattern
+   * 
+   * @example
+   * // List all files
+   * const all = await repo.listFiles();
+   * 
+   * // List files in a directory
+   * const inSrc = await repo.listFiles('src');
+   * 
+   * // List with glob pattern
+   * const jsFiles = await repo.listFiles(undefined, '**.js');
+   * const shaders = await repo.listFiles('effects', '**.glsl');
    */
-  async listFiles(dirPath?: string): Promise<string[]> {
-    return this.workingDir.listFiles(dirPath);
+  async listFiles(dirPath?: string, pattern?: string): Promise<string[]> {
+    const files = await this.workingDir.listFiles(dirPath);
+    
+    if (!pattern) {
+      return files;
+    }
+
+    // Apply glob pattern filtering
+    return this.filterByGlob(files, pattern);
+  }
+
+  /**
+   * Simple glob pattern matching (basic implementation).
+   * Supports: *, **, ? wildcards
+   */
+  private filterByGlob(files: string[], pattern: string): string[] {
+    // Convert glob pattern to regex
+    const regexPattern = pattern
+      .replace(/\*\*/g, '.*')           // ** matches any path segment
+      .replace(/\*/g, '[^/]*')          // * matches within segment
+      .replace(/\?/g, '[^/]')           // ? matches single character
+      .replace(/\./g, '\\.');           // Escape dots
+
+    const regex = new RegExp(`^${regexPattern}$`);
+    return files.filter(f => regex.test(f));
+  }
+
+  /**
+   * Write multiple files in a batch operation.
+   * More efficient than calling writeFile() repeatedly.
+   * 
+   * @param files - Map of path -> content
+   */
+  async writeFiles(files: Map<string, string>): Promise<void> {
+    await this.workingDir.writeFiles(files);
+  }
+
+  /**
+   * Read multiple files in a batch operation.
+   * More efficient than calling readFile() repeatedly.
+   * 
+   * @param paths - Array of file paths to read
+   * @returns Map of path -> content
+   */
+  async readFiles(paths: string[]): Promise<Map<string, string>> {
+    return this.workingDir.readFiles(paths);
   }
 
   /**
@@ -512,6 +701,12 @@ export class Repository {
     return deserializeCommit(data);
   }
 
+  private async loadTree(hash: SHA256Hash): Promise<Tree> {
+    const data = await this.storage.get(hash);
+    if (!data) throw new Error(`Tree not found: ${hash}`);
+    return deserializeTree(data);
+  }
+
   private async isAncestor(ancestor: SHA256Hash, descendant: SHA256Hash): Promise<boolean> {
     const visited = new Set<string>();
     const queue = [descendant];
@@ -568,6 +763,27 @@ export interface MergeOperationResult {
   type: 'already-up-to-date' | 'fast-forward' | 'merge-commit' | 'conflict';
   commitHash?: SHA256Hash;
   conflicts?: MergeConflict[];
+}
+
+export interface LogOptions {
+  limit?: number;                // Maximum commits to return (default: 100)
+  includeSummary?: boolean;      // Include file change counts (default: false)
+}
+
+export interface CommitSummary {
+  hash: SHA256Hash;
+  message: string;
+  author: CommitIdentity;
+  timestamp: number;
+  parents: ReadonlyArray<SHA256Hash>;
+  metadata?: Record<string, unknown>;
+  changes: ChangesSummary;
+}
+
+export interface ChangesSummary {
+  filesAdded: number;
+  filesModified: number;
+  filesDeleted: number;
 }
 ```
 
@@ -803,6 +1019,35 @@ export class WorkingDirectory {
 
     // Build new tree with staged changes
     return this.buildTreeWithChanges(this.currentTree, this.stagedChanges);
+  }
+
+  /**
+   * Write multiple files in a batch.
+   * More efficient than calling writeFile() repeatedly.
+   */
+  async writeFiles(files: Map<string, string>): Promise<void> {
+    for (const [path, content] of files) {
+      this.stagedChanges.set(path, content);
+    }
+  }
+
+  /**
+   * Read multiple files in a batch.
+   * More efficient than calling readFile() repeatedly.
+   */
+  async readFiles(paths: string[]): Promise<Map<string, string>> {
+    const result = new Map<string, string>();
+    
+    for (const path of paths) {
+      try {
+        const content = await this.readFile(path);
+        result.set(path, content);
+      } catch (err) {
+        // Skip files that don't exist
+      }
+    }
+
+    return result;
   }
 
   private async readFileFromTree(tree: Tree, path: string): Promise<string> {
