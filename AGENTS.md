@@ -28,7 +28,7 @@ operations for making commits, branching, and merging.
 
 ## Current Phase: Production Implementation (TDD)
 
-**Status**: Core & Storage COMPLETE (commits 8ac795a, 5f81be2, 71a34e8, 23b41c6), beginning Merge Engine
+**Status**: Core, Storage & Merge (Phase 1) COMPLETE, beginning Repository API
 
 **Completed Milestones**:
 - ✅ POC phase (131 tests, all passing)
@@ -47,7 +47,14 @@ operations for making commits, branching, and merging.
   - FilesystemStorage - Node.js file-based (41 tests, commit 71a34e8)
   - IndexedDBStorage - Browser persistent (41 tests, commit 23b41c6)
   - Shared test suite validates all backends (40 operations)
-- 🔄 Merge engine implementation (next)
+- ✅ **Merge Engine Phase 1 COMPLETE (29 tests, 91.95% coverage, commits 9a0bbc0, f1174a0, ea6ed51)**
+  - Merge types: ConflictType enum, MergeConflict interface, MergeResult (commit 9a0bbc0)
+  - MergeStrategy interface for pluggable algorithms (commit 9a0bbc0)
+  - LineBasedMergeStrategy with diff3-style three-way merge (29 tests, 93.5% coverage)
+  - Handles all conflict types: DELETE_MODIFY, MODIFY_DELETE, ADD_ADD, MODIFY_MODIFY
+  - Supports multiple line endings (Unix, Windows, Mac)
+  - Algorithm simplified by removing untested edge cases (commit ea6ed51)
+- ⏳ Merge engine Phase 2 (JsonFieldMergeStrategy, MergeStrategyRegistry)
 - ⏳ Repository API implementation
 
 ## Architecture (Validated via POCs)
