@@ -26,17 +26,21 @@ The `smxlong/jiggity` project is a self-contained, Git-like resource management
 library written in Typescript. It exports an interface that mimics Git's
 operations for making commits, branching, and merging.
 
-## Current Phase: API Refinement & Production Implementation Prep
+## Current Phase: Production Implementation (TDD)
 
-**Status**: Architecture validated, sample apps created, refining API based on user feedback
+**Status**: Infrastructure complete, beginning Core Data Model implementation
 
 **Completed Milestones**:
 - ✅ POC phase (131 tests, all passing)
 - ✅ Production architecture documented (6 subsystem docs)
 - ✅ Sample apps created (web SPA, Node.js JS, Node.js TS)
 - ✅ API validated through realistic usage patterns
-- 🔄 API refinement based on sample app learnings
-- ⏳ Production implementation (ready to begin)
+- ✅ API refined based on sample app learnings
+- ✅ TDD infrastructure created (commit 4aff7d9)
+- 🔄 Core Data Model implementation (TDD in progress)
+- ⏳ Storage backends implementation
+- ⏳ Merge engine implementation
+- ⏳ Repository API implementation
 
 ## Architecture (Validated via POCs)
 
@@ -117,11 +121,15 @@ with traditional version control.
 /home/scott/src/smxlong/jigitty/
 ├── AGENTS.md                    # This file - agent guidelines
 ├── PROBLEM_ANALYSIS.md          # Deep problem domain analysis
+├── TESTING.md                   # Testing/coverage/perf workflow docs
 ├── query-sync.sh                # User interaction interface
+├── package.json                 # Dependencies + 15+ test/build scripts
+├── tsconfig.json                # TypeScript config (+ 3 variants for builds)
+├── jest.config.js               # Jest config with 90/85% coverage thresholds
 ├── docs/                        # Production architecture documentation
 │   ├── ARCHITECTURE.md          # Master overview with subsystem decomposition
 │   ├── ARCHITECTURE_CORE.md     # Core data model (Blob, Tree, Commit)
-│   ├── ARCHITECTURE_STORAGE.md  # Storage backends (3 implementations)
+│   ├── ARCHITECTURE_STORAGE.MD  # Storage backends (3 implementations)
 │   ├── ARCHITECTURE_MERGE.md    # Merge engine + extensibility guide
 │   ├── ARCHITECTURE_API.md      # Repository/Refs/WorkingDirectory
 │   └── ARCHITECTURE_BENCHMARKS.md # Performance testing framework
@@ -134,11 +142,26 @@ with traditional version control.
 │   ├── 01-core-model/          # Core data model validation (45 tests ✅)
 │   ├── 02-merge-algo/          # Merge algorithm validation (19 tests ✅)
 │   └── 03-api-design/          # API design validation (67 tests ✅)
-└── src/                         # (To be created for production implementation)
-    ├── core/                    # Core data model subsystem
-    ├── storage/                 # Storage subsystem (3 backends)
-    ├── merge/                   # Merge engine subsystem
-    ├── api/                     # Repository API subsystem
+├── tests/                       # Production test suite (TDD)
+│   ├── unit/                   # Unit tests per subsystem
+│   │   ├── core/              # Core data model tests
+│   │   ├── storage/           # Storage backend tests
+│   │   ├── merge/             # Merge engine tests
+│   │   └── api/               # Repository API tests
+│   ├── integration/           # Cross-subsystem integration tests
+│   └── benchmarks/            # Performance benchmarks
+└── src/                        # Production implementation (in progress)
+    ├── core/                   # Core data model subsystem
+    │   ├── types.ts           # SHA256Hash branded type, interfaces
+    │   ├── hash.ts            # Hashing utilities (sync/async)
+    │   ├── blob.ts            # Blob creation
+    │   ├── tree.ts            # Tree structure
+    │   └── commit.ts          # Commit objects
+    ├── storage/                # Storage subsystem (3 backends)
+    ├── merge/                  # Merge engine subsystem
+    ├── api/                    # Repository API subsystem
+    └── index.ts                # Public exports
+```
     └── index.ts                 # Public exports
 ```
 
@@ -183,12 +206,55 @@ Three complete examples demonstrate real-world usage:
 
 **Validation Results:** API design is solid and ready for implementation (95% confidence)
 
-**API Refinements Identified:**
-- Add `Repository.openOrInit()` convenience method
-- Optional glob patterns for `listFiles()`
-- Optional change summaries in `log()`
-- Batch file operations API
-- Richer merge result context
+**API Refinements Applied:**
+- ✅ `Repository.openOrInit()` convenience method
+- ✅ Optional glob patterns for `listFiles()`
+- ✅ Optional change summaries in `log()`
+- ✅ Batch file operations API (`writeFiles()`, `readFiles()`)
+- ✅ Helper methods for tree/commit loading
+
+## Testing & Development Workflow
+
+**TDD Infrastructure Created (commit 4aff7d9):**
+
+See [TESTING.md](TESTING.md) for complete documentation.
+
+**Quick Reference:**
+
+```bash
+# TDD mode (recommended)
+npm run test:watch          # Auto-rerun tests on file change
+
+# Run tests
+npm test                    # All tests
+npm run test:unit          # Unit tests only
+npm run test:integration   # Integration tests only
+
+# Coverage
+npm run test:coverage      # Generate coverage report
+npm run test:coverage:report  # Open HTML report in browser
+
+# Performance
+npm run perf               # Run benchmarks
+
+# Build
+npm run build              # ESM + CJS + types
+npm run typecheck          # Type-check without building
+npm run lint               # Check code quality
+```
+
+**Coverage Thresholds (enforced):**
+- Functions: 90%
+- Lines: 90%
+- Statements: 90%
+- Branches: 85%
+
+**TDD Workflow:**
+1. Start watch mode: `npm run test:watch`
+2. Write failing test first
+3. Implement minimal code to pass
+4. Refactor with confidence
+5. Commit when subsystem complete
 
 ## Production Roadmap
 
