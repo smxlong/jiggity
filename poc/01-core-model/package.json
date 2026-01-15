@@ -1,0 +1,19 @@
+{
+  "name": "jigitty-poc-core-model",
+  "version": "0.1.0",
+  "description": "POC #1: Core data model and storage layer for Jigitty",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.11",
+    "@types/node": "^20.10.6",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1",
+    "typescript": "^5.3.3"
+  },
+  "dependencies": {}
+}

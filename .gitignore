@@ -1,0 +1,114 @@
+# Dependencies
+# Ignore node_modules in root and all subdirectories
+node_modules/
+**/node_modules/
+
+# Build Outputs
+# TypeScript compilation outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Test Coverage
+# Jest and other test coverage reports
+coverage/
+.nyc_output/
+*.lcov
+
+# Logs
+# Application and npm logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+pnpm-debug.log*
+
+# Runtime and Temporary Files
+*.pid
+*.seed
+*.pid.lock
+.cache/
+tmp/
+temp/
+
+# IDE and Editor Files
+# Visual Studio Code
+.vscode/
+.vscode-test/
+*.code-workspace
+
+# JetBrains IDEs (WebStorm, IntelliJ, etc.)
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Vim
+*.swp
+*.swo
+*.swn
+*~
+
+# Emacs
+*~
+\#*\#
+.\#*
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# OS Files
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+.directory
+.Trash-*
+
+# Environment Variables
+# Local environment configuration
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# TypeScript
+# Only ignore compiled JS/declaration files in dist directories
+# Keep source .js files if any exist
+dist/**/*.js
+dist/**/*.d.ts
+dist/**/*.js.map
+dist/**/*.d.ts.map
+
+# Debug and Profiling
+*.cpuprofile
+*.heapsnapshot
+
+# Miscellaneous
+# System and generated files
+.sass-cache/
+connect.lock
+typings/
+.npm
+.eslintcache
+.node_repl_history
+.yarn-integrity
+
+# Optional: Uncomment if using these tools
+# .pnp.*
+# .yarn/*
