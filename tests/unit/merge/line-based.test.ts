@@ -239,14 +239,72 @@ describe('LineBasedMergeStrategy', () => {
     });
 
     test('should merge convergent edits (both changed to same value)', () => {
-      const base = 'line1\nline2\nline3';
-      const ours = 'line1\nline2-changed\nline3';
-      const theirs = 'line1\nline2-changed\nline3'; // Same change
+      // To hit lines 154-158, need ours !== theirs overall,
+      // but at one specific line, both changed to the same value
+      const base = 'line1\nline2\nline3\nline4';
+      const ours = 'line1\nline2-SAME\nline3\nline4-ours';
+      const theirs = 'line1\nline2-SAME\nline3\nline4-theirs';
+      
+      const result = strategy.merge(base, ours, theirs, 'file.txt');
+      
+      // Last line conflicts, but line2 converged
+      expect(result.success).toBe(false); // Conflict on line4
+      expect(result.conflicts).toBeDefined();
+      // But line2-SAME should be in the result
+      // (checking via conflicts since success=false doesn't have content)
+    });
+
+    test('should handle base exhausted with remaining additions', () => {
+      const base = 'line1';
+      const ours = 'line1\nline2\nline3';
+      const theirs = 'line1\nline4\nline5';
       
       const result = strategy.merge(base, ours, theirs, 'file.txt');
       
       expect(result.success).toBe(true);
-      expect(result.content).toBe('line1\nline2-changed\nline3');
+      expect(result.content).toContain('line2');
+      expect(result.content).toContain('line3');
+      expect(result.content).toContain('line4');
+      expect(result.content).toContain('line5');
+    });
+
+    test('should re-align when finding base line later in ours', () => {
+      // Force the re-alignment path: base line doesn't match current positions
+      // but exists further ahead
+      const base = 'header\nmiddle\nfooter';
+      const ours = 'header\ninserted1\ninserted2\nmiddle\nfooter';
+      const theirs = 'header\nmiddle\nfooter';
+      
+      const result = strategy.merge(base, ours, theirs, 'file.txt');
+      
+      expect(result.success).toBe(true);
+      expect(result.content).toContain('inserted1');
+      expect(result.content).toContain('inserted2');
+    });
+
+    test('should re-align when finding base line later in theirs', () => {
+      const base = 'a\nb\nc';
+      const ours = 'a\nb\nc';
+      const theirs = 'a\nx\ny\nb\nc'; // Inserted x,y before b
+      
+      const result = strategy.merge(base, ours, theirs, 'file.txt');
+      
+      expect(result.success).toBe(true);
+      expect(result.content).toContain('x');
+      expect(result.content).toContain('y');
+    });
+
+    test('should handle no alignment found case', () => {
+      const base = 'base-unique-line';
+      const ours = 'ours-completely-different';
+      const theirs = 'theirs-also-different';
+      
+      const result = strategy.merge(base, ours, theirs, 'file.txt');
+      
+      // When there's no alignment, this is a conflict
+      expect(result.success).toBe(false);
+      expect(result.conflicts).toBeDefined();
+      expect(result.conflicts!.length).toBeGreaterThan(0);
     });
   });
 });

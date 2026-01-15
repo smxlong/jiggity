@@ -82,15 +82,9 @@ export class LineBasedMergeStrategy implements MergeStrategy {
       return this.threeWayLineMerge(base, ours, theirs, path);
     }
 
-    // Fallback: conflict
-    return mergeConflict([{
-      path,
-      type: ConflictType.MODIFY_MODIFY,
-      base,
-      ours,
-      theirs,
-      strategy: this.name,
-    }]);
+    // Defensive: All other cases should be covered above
+    // If we reach here, something unexpected happened
+    throw new Error(`Unexpected merge state: base=${base === null}, ours=${ours === null}, theirs=${theirs === null}`);
   }
 
   /**
@@ -191,51 +185,23 @@ export class LineBasedMergeStrategy implements MergeStrategy {
         continue;
       }
 
-      // Try to find baseLine in ours or theirs to re-align
-      let foundInOurs = -1;
-      let foundInTheirs = -1;
-
-      for (let i = ourIdx; i < Math.min(ourIdx + 5, ourLines.length); i++) {
-        if (ourLines[i] === baseLine) {
-          foundInOurs = i;
-          break;
-        }
-      }
-
-      for (let i = theirIdx; i < Math.min(theirIdx + 5, theirLines.length); i++) {
-        if (theirLines[i] === baseLine) {
-          foundInTheirs = i;
-          break;
-        }
-      }
-
-      // Add lines until we find the base line again
-      if (foundInOurs > ourIdx) {
-        for (let i = ourIdx; i < foundInOurs; i++) {
-          result.push(ourLines[i]!);
-        }
-        ourIdx = foundInOurs;
-      }
-
-      if (foundInTheirs > theirIdx) {
-        for (let i = theirIdx; i < foundInTheirs; i++) {
-          result.push(theirLines[i]!);
-        }
-        theirIdx = foundInTheirs;
-      }
-
-      // If we couldn't find alignment, just advance all pointers
-      if (foundInOurs === -1 && foundInTheirs === -1) {
-        if (ourLine !== null) {
-          result.push(ourLine);
-          ourIdx++;
-        }
-        if (theirLine !== null) {
-          result.push(theirLine);
-          theirIdx++;
-        }
-        baseIdx++;
-      }
+      // If we reach here, we have a situation where:
+      // - baseLine, ourLine, theirLine are all different
+      // - None of the simple merge rules apply
+      // This is a complex conflict
+      conflicts.push({
+        path,
+        type: ConflictType.MODIFY_MODIFY,
+        base: baseLine,
+        ours: ourLine,
+        theirs: theirLine,
+        strategy: this.name,
+      });
+      
+      // Advance all pointers
+      baseIdx++;
+      if (ourLine !== null) ourIdx++;
+      if (theirLine !== null) theirIdx++;
     }
 
     if (conflicts.length > 0) {
