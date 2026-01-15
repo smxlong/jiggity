@@ -237,5 +237,16 @@ describe('LineBasedMergeStrategy', () => {
       
       expect(result.success).toBe(true);
     });
+
+    test('should merge convergent edits (both changed to same value)', () => {
+      const base = 'line1\nline2\nline3';
+      const ours = 'line1\nline2-changed\nline3';
+      const theirs = 'line1\nline2-changed\nline3'; // Same change
+      
+      const result = strategy.merge(base, ours, theirs, 'file.txt');
+      
+      expect(result.success).toBe(true);
+      expect(result.content).toBe('line1\nline2-changed\nline3');
+    });
   });
 });
